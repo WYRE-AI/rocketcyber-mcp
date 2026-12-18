@@ -146,7 +146,12 @@ export class RocketCyberToolHandler {
         return { result: r, message: `Retrieved firewalls (${r.data?.length || 0} results, page ${r.currentPage || 1} of ${r.totalPages || 1})` };
       }],
       ['rocketcyber_list_apps', async (a) => {
-        const r = await s.listApps(a);
+        // RocketCyber's GET /v3/apps is not paginated: it rejects unknown query
+        // params with HTTP 400 '"pageSize" is not allowed'. Drop page/pageSize
+        // (which the tool schema used to advertise, and older clients may still
+        // send) and forward only the filters the endpoint accepts.
+        const { page: _page, pageSize: _pageSize, ...params } = a ?? {};
+        const r = await s.listApps(params);
         return { result: r, message: `Retrieved apps (${r.data?.length || 0} results, page ${r.currentPage || 1} of ${r.totalPages || 1})` };
       }],
       ['rocketcyber_get_defender', async (a) => {

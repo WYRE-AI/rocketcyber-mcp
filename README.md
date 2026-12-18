@@ -166,7 +166,7 @@ Every tool below only reads data (no tool issues a write to the RocketCyber API)
 | `rocketcyber_list_events` | List security events | true |
 | `rocketcyber_get_event_summary` | Get event summary/statistics | true |
 | `rocketcyber_list_firewalls` | List firewall devices | true |
-| `rocketcyber_list_apps` | List managed apps | true |
+| `rocketcyber_list_apps` | List managed apps (not paginated: takes no `page`/`pageSize`; RocketCyber's `/v3/apps` rejects them, and any sent are ignored) | true |
 | `rocketcyber_get_defender` | Get Windows Defender status | true |
 | `rocketcyber_get_office` | Get Office 365 status | true |
 
