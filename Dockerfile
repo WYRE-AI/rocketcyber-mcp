@@ -34,6 +34,12 @@ RUN npm prune --omit=dev && npm cache clean --force
 # Production stage
 FROM node:26-alpine AS production
 
+# Pull patched busybox (1.38.0-r13+) for CVE-2026-124747, CVE-2026-38753,
+# CVE-2026-38755 and CVE-2025-60876; the node:26-alpine base still ships 1.38.0-r9.
+# amd64 only: arm64 stays on busybox 1.38.0-r9 with all four CVEs until Alpine
+# publishes the fix for arm64
+RUN apk upgrade --no-cache busybox busybox-binsh
+
 # Create a non-root user for security
 RUN addgroup -g 1001 -S rocketcyber && \
     adduser -S rocketcyber -u 1001 -G rocketcyber
