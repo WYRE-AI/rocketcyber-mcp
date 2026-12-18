@@ -128,13 +128,11 @@ export const TOOL_DEFINITIONS: McpTool[] = [
   },
   {
     name: 'rocketcyber_list_apps',
-    description: 'List managed apps in RocketCyber',
+    description: 'List managed apps in RocketCyber. This endpoint is not paginated, so it takes no page or pageSize; all matching apps are returned in one response.',
     annotations: { readOnlyHint: true },
     inputSchema: {
       type: 'object',
       properties: {
-        page: { type: 'number', description: 'Page number' },
-        pageSize: { type: 'number', description: 'Results per page' },
         sort: { type: 'string', description: 'Sort field' },
         accountId: { type: 'number', description: 'Filter by account ID' },
         status: { type: 'string', description: 'Filter by status' },
