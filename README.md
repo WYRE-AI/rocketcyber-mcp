@@ -45,9 +45,10 @@ must carry a valid `X-Gateway-S2S` header signed with that secret. In `AUTH_MODE
 (the image default), send `X-RocketCyber-API-Key` with each request. In `AUTH_MODE=env`,
 set `ROCKETCYBER_API_KEY` in the environment.
 
-The HTTP server refuses to start if the secret is missing or a known placeholder.
+The HTTP server refuses to start if the secret is missing, is a known placeholder,
+or has fewer than 32 characters after trimming surrounding whitespace.
 For local development only, `MCP_ALLOW_INSECURE_DEV=1` allows an empty secret and
-restricts the server to `127.0.0.1`. Placeholders still prevent startup.
+restricts the server to `127.0.0.1`. Placeholders and short non-empty secrets still prevent startup.
 
 ### Self-hosted Cloudflare Worker (not supported for production)
 
@@ -97,8 +98,8 @@ Copy [`.env.example`](.env.example) and set the variables below.
 | `ROCKETCYBER_REGION` | No | `us` | API region: `us` or `eu` |
 | `MCP_TRANSPORT` | No | `stdio` | Transport type: `stdio` or `http` |
 | `AUTH_MODE` | No | `env` (image and Compose set `gateway`) | `gateway` requires `X-RocketCyber-API-Key` on each `/mcp` request and never falls back to `ROCKETCYBER_*`. `env` uses those variables only after S2S auth succeeds. |
-| `CONDUIT_S2S_SECRET` | Yes for HTTP | - | Service-to-service secret. The HTTP server logs an error and exits non-zero when this is empty or a known placeholder (`changeme`, `secret`, `replace-me`, `your-s2s-secret`, and the other example values). Generate one with `openssl rand -hex 32`. Compose will not start without it. The value is never logged. |
-| `MCP_ALLOW_INSECURE_DEV` | No | - | Set to exactly `1` only for local development to start HTTP without `CONDUIT_S2S_SECRET`. The process logs a warning, does not enforce `X-Gateway-S2S`, and binds `127.0.0.1` only. A non-loopback `MCP_HTTP_HOST` is overridden. A known placeholder secret still refuses to start. |
+| `CONDUIT_S2S_SECRET` | Yes for HTTP | - | Service-to-service secret of at least 32 characters after trimming. The HTTP server logs an error and exits non-zero when this is empty or a known placeholder (`changeme`, `secret`, `replace-me`, `your-s2s-secret`, and the other example values). Generate one with `openssl rand -hex 32`. Compose will not start without it. The value is never logged. |
+| `MCP_ALLOW_INSECURE_DEV` | No | - | Set to exactly `1` only for local development to start HTTP without `CONDUIT_S2S_SECRET`. The process logs a warning, does not enforce `X-Gateway-S2S`, and binds `127.0.0.1` only. A non-loopback `MCP_HTTP_HOST` is overridden. Placeholders and short non-empty secrets still prevent startup. |
 | `MCP_HTTP_PORT` | No | `8080` | HTTP port (when using http transport) |
 | `MCP_HTTP_HOST` | No | `0.0.0.0` when a real secret is set | Bind address when `CONDUIT_S2S_SECRET` is set. Unset keeps `0.0.0.0`. Without a secret, the dev bypass ignores this and binds `127.0.0.1`. The container image sets `0.0.0.0`. |
 | `LOG_LEVEL` | No | `info` | Log level: `error`, `warn`, `info`, `debug` |

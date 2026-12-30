@@ -29,6 +29,8 @@ export const KNOWN_PLACEHOLDER_SECRETS = new Set([
 
 export const LOOPBACK_HOST = '127.0.0.1';
 
+const MIN_S2S_SECRET_LENGTH = 32;
+
 const MISSING_S2S_SECRET_ERROR =
   'Refusing to start HTTP transport: CONDUIT_S2S_SECRET is empty. ' +
   'Set CONDUIT_S2S_SECRET to the gateway-provisioned secret (openssl rand -hex 32), ' +
@@ -38,6 +40,10 @@ const PLACEHOLDER_S2S_SECRET_ERROR =
   'Refusing to start HTTP transport: CONDUIT_S2S_SECRET is a known placeholder. ' +
   'Generate a secret with `openssl rand -hex 32` and set CONDUIT_S2S_SECRET to that value. ' +
   'MCP_ALLOW_INSECURE_DEV=1 does not accept a placeholder secret.';
+
+const SHORT_S2S_SECRET_ERROR =
+  `Refusing to start HTTP transport: CONDUIT_S2S_SECRET is shorter than ${MIN_S2S_SECRET_LENGTH} characters. ` +
+  'Generate a secret with `openssl rand -hex 32` and set CONDUIT_S2S_SECRET to that value.';
 
 export const INSECURE_DEV_WARNING =
   'SECURITY WARNING: CONDUIT_S2S_SECRET is empty and MCP_ALLOW_INSECURE_DEV=1. ' +
@@ -78,6 +84,9 @@ export function resolveHttpListen(env: NodeJS.ProcessEnv = process.env): HttpLis
   const raw = (env.CONDUIT_S2S_SECRET ?? '').trim();
   if (raw && KNOWN_PLACEHOLDER_SECRETS.has(raw.toLowerCase())) {
     return { ok: false, message: PLACEHOLDER_S2S_SECRET_ERROR };
+  }
+  if (raw && raw.length < MIN_S2S_SECRET_LENGTH) {
+    return { ok: false, message: SHORT_S2S_SECRET_ERROR };
   }
 
   const configuredHost = (env.MCP_HTTP_HOST ?? '').trim();

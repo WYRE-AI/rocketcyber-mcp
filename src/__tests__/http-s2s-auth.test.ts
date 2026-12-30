@@ -33,7 +33,7 @@ vi.mock('@wyre-ai/node-rocketcyber', () => {
   return { RocketCyberClient };
 });
 
-const S2S_SECRET = 's2s-do-not-log-7f3a9c';
+const S2S_SECRET = 's2s-do-not-log-7f3a9c-1234567890';
 const ENV_API_KEY = 'env-api-key-must-not-be-used';
 
 const ENV_KEYS = [
@@ -261,6 +261,30 @@ describe('HTTP startup', () => {
     },
   );
 
+  it.each([false, true])(
+    'refuses a 31-character secret after trimming (dev bypass enabled: %s)',
+    async (devBypass) => {
+      const shortSecret = 'x'.repeat(31);
+      process.env.CONDUIT_S2S_SECRET = ` ${shortSecret} `;
+      if (devBypass) process.env.MCP_ALLOW_INSECURE_DEV = '1';
+      const logs = captureStderr();
+      mockExit();
+      try {
+        await expect(boot()).rejects.toThrow('process.exit:1');
+        expect(logs.text()).toContain('CONDUIT_S2S_SECRET is shorter than 32 characters');
+        expect(logs.text()).not.toContain(shortSecret);
+      } finally {
+        logs.restore();
+      }
+    },
+  );
+
+  it('starts with a 32-character secret', async () => {
+    process.env.CONDUIT_S2S_SECRET = 'x'.repeat(32);
+    const server = await boot();
+    expect(server.address).toBe('127.0.0.1');
+  });
+
   it('allows startup with a warning when MCP_ALLOW_INSECURE_DEV=1 and binds 127.0.0.1', async () => {
     delete process.env.MCP_HTTP_HOST;
     process.env.MCP_ALLOW_INSECURE_DEV = '1';
@@ -345,7 +369,7 @@ describe('HTTP /mcp authentication', () => {
         method: 'POST',
         path: '/mcp',
         headers: mcpHeaders({
-          'x-gateway-s2s': mintS2sHeader('wrong-secret'),
+          'x-gateway-s2s': mintS2sHeader('x'.repeat(32)),
           'x-rocketcyber-api-key': 'header-api-key',
         }),
         body: accountCall,
