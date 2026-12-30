@@ -24,15 +24,50 @@ MCP (Model Context Protocol) server for the [RocketCyber](https://www.rocketcybe
 >    ([classic token](https://github.com/settings/tokens/new?scopes=read:packages&description=rocketcyber-mcp%20deploy)).
 >    Any GitHub account works — you do **not** need to be a member of the
 >    `WYRE-AI` org to read its public packages.
-> 2. Add it as a build variable when prompted by the deploy flow:
->    - **Cloudflare Workers** → set a build variable named **`NODE_AUTH_TOKEN`** to your PAT
->      (Workers → Settings → Build → Variables and Secrets).
->    - **DigitalOcean App Platform** → set an encrypted env var named **`GITHUB_TOKEN`**
->      with scope **Build Time** to your PAT (the Dockerfile reads it for the install).
+> 2. On DigitalOcean App Platform, set an encrypted **Build Time** variable named
+>    `GITHUB_TOKEN` to your PAT. Set `CONDUIT_S2S_SECRET` as a runtime secret.
 
 [![Deploy to DO](https://www.deploytodo.com/do-btn-blue.svg)](https://cloud.digitalocean.com/apps/new?repo=https://github.com/WYRE-AI/rocketcyber-mcp/tree/main)
 
-[![Deploy to Cloudflare Workers](https://deploy.workers.cloudflare.com/button)](https://deploy.workers.cloudflare.com/?url=https://github.com/WYRE-AI/rocketcyber-mcp)
+## Deployment models
+
+### Behind Conduit (supported)
+
+Conduit runs `rocketcyber-mcp` as a container sidecar and calls it through the Conduit gateway.
+The gateway signs every `/mcp` request with `X-Gateway-S2S` using the sidecar's own
+`CONDUIT_S2S_SECRET`. This is the supported production path.
+
+### Self-hosted Node container (supported, with S2S)
+
+Set `MCP_TRANSPORT=http` and provide a real `CONDUIT_S2S_SECRET`. Every `/mcp` request
+must carry a valid `X-Gateway-S2S` header signed with that secret. In `AUTH_MODE=gateway`
+(the image default), send `X-RocketCyber-API-Key` with each request. In `AUTH_MODE=env`,
+set `ROCKETCYBER_API_KEY` in the environment.
+
+The HTTP server refuses to start if the secret is missing or a known placeholder.
+For local development only, `MCP_ALLOW_INSECURE_DEV=1` allows an empty secret and
+restricts the server to `127.0.0.1`. Placeholders still prevent startup.
+
+### Self-hosted Cloudflare Worker (not supported for production)
+
+[`wrangler.json`](wrangler.json) points to [`src/worker.ts`](src/worker.ts). Set
+`CONDUIT_S2S_SECRET` as a Worker secret. Every `/mcp` request except `OPTIONS` preflight
+requires a valid `X-Gateway-S2S` header signed with that secret, regardless of
+`AUTH_MODE` (default `env`). A missing or invalid signature returns 401.
+A missing or placeholder secret returns 503. For local development only,
+`MCP_ALLOW_INSECURE_DEV=1` allows an empty secret. Placeholders always return 503.
+
+By default the Worker sends no `Access-Control-Allow-Origin` header. Set
+`CORS_ALLOWED_ORIGINS` to a comma-separated list of exact origins. For a match,
+the Worker echoes the origin and adds `Vary: Origin`.
+
+The Deploy to Cloudflare button has been removed because the deployment flow
+does not prompt for `CONDUIT_S2S_SECRET`. For manual builds, set the build variable
+`NODE_AUTH_TOKEN` to your GitHub Packages token.
+
+### Durable Objects
+
+This repo does not ship a Durable Object entry.
 
 ## Installation
 
