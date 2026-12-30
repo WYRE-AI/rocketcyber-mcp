@@ -196,6 +196,18 @@ afterEach(async () => {
 });
 
 describe('HTTP startup', () => {
+  it('refuses an unknown AUTH_MODE before listening', async () => {
+    process.env.AUTH_MODE = 'unknown';
+    const logs = captureStderr();
+    mockExit();
+    try {
+      await expect(boot()).rejects.toThrow('process.exit:1');
+      expect(logs.text()).toContain('Invalid AUTH_MODE');
+    } finally {
+      logs.restore();
+    }
+  });
+
   it('refuses to start when CONDUIT_S2S_SECRET is empty', async () => {
     const logs = captureStderr();
     mockExit();
