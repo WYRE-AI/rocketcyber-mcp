@@ -36,6 +36,7 @@ MCP (Model Context Protocol) server for the [RocketCyber](https://www.rocketcybe
 Conduit runs `rocketcyber-mcp` as a container sidecar and calls it through the Conduit gateway.
 The gateway signs every `/mcp` request with `X-Gateway-S2S` using the sidecar's own
 `CONDUIT_S2S_SECRET`. This is the supported production path.
+Behind Conduit, CONDUIT_S2S_SECRET is the per-vendor key Conduit issues, not a shared master secret.
 
 ### Self-hosted Node container (supported, with S2S)
 
@@ -103,7 +104,7 @@ Copy [`.env.example`](.env.example) and set the variables below.
 | `LOG_LEVEL` | No | `info` | Log level: `error`, `warn`, `info`, `debug` |
 | `LOG_FORMAT` | No | `simple` | Log format: `json` or `simple` |
 
-`/health` stays unauthenticated and does not read credentials. The stdio transport does not use `CONDUIT_S2S_SECRET`.
+`/health` is a health check (no credentials required) and does not read credentials. The stdio transport does not use `CONDUIT_S2S_SECRET`.
 
 ### HTTP authentication
 

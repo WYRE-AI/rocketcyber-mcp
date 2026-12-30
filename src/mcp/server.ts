@@ -198,6 +198,10 @@ export class RocketCyberMcpServer {
    * clients (via the gateway) never hit "Server already initialized".
    */
   private async startHttpTransport(): Promise<void> {
+    if (process.env.AUTH_MODE && !["env", "gateway"].includes(process.env.AUTH_MODE)) {
+      this.logger.error('Invalid AUTH_MODE: expected "env" or "gateway".');
+      process.exit(1);
+    }
     // Port 0 is a real bind (ephemeral). `||` would turn it into 8080.
     const configuredPort = this.envConfig?.transport?.port;
     const port = typeof configuredPort === 'number' && Number.isFinite(configuredPort)

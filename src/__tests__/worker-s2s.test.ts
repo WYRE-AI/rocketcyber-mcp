@@ -104,3 +104,35 @@ describe("Worker CORS", () => {
     expect(res.headers.get(allowOrigin)).toBeNull();
   });
 });
+
+describe("Worker configuration validation", () => {
+  it.each([undefined, "1"])("refuses a 31-character secret with dev=%s", async (dev) => {
+    expect((await post({ CONDUIT_S2S_SECRET: "a".repeat(31), MCP_ALLOW_INSECURE_DEV: dev }, sign("a".repeat(31)))).status).toBe(503);
+  });
+  it.each([undefined, "", "env", "gateway"])("serves valid AUTH_MODE=%s", async (mode) => {
+    const key = "a".repeat(32);
+    const request = new Request("https://worker.local/mcp", {
+      method: "POST",
+      headers: { Accept: "application/json, text/event-stream", "Content-Type": "application/json",
+        "X-Gateway-S2S": sign(key), "X-RocketCyber-API-Key": "test-key" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "ping" }),
+    });
+    expect((await worker.fetch(request, { CONDUIT_S2S_SECRET: key, AUTH_MODE: mode })).status).toBe(200);
+  });
+  it("checks signing before rejecting an unknown mode", async () => {
+    const env = { ...configured, AUTH_MODE: "unknown" };
+    expect((await post(env)).status).toBe(401);
+    expect((await post({ AUTH_MODE: "unknown" })).status).toBe(503);
+    const res = await post(env, sign());
+    expect(res.status).toBe(400);
+    expect(await res.json()).toEqual({ error: 'Invalid AUTH_MODE: expected "env" or "gateway".' });
+  });
+  it.each([undefined, "https://denied.example"])("varies by Origin for %s", async (value) => {
+    const headers = new Headers();
+    if (value) headers.set("Origin", value);
+    const res = await worker.fetch(new Request("https://worker.local/health", { headers }),
+      { CORS_ALLOWED_ORIGINS: origin });
+    expect(res.headers.get("Vary")).toBe("Origin");
+    expect(res.headers.get(allowOrigin)).toBeNull();
+  });
+});
